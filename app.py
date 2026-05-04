@@ -1,100 +1,97 @@
-from flask import Flask, request, jsonify
+import sqlite3
+from flask import request
+
 from models.Avicultor import Avicultor
-import json
-import os
+from helpers.application import app
+from helpers.database import get_conn
 
-app = Flask(__name__)
-
-# Nome do arquivo que vamos manipular
-ARQUIVO_JSON = "avicultores.json"
 
 @app.get("/")
 def index():
     return '{"versao":"1.0.1"}', 200
 
+
 @app.get("/health")
 def healthCheck():
     return "{'online':'true'}", 200
 
+
 @app.get("/avicultores")
 def getAvicultores():
-    # Se o arquivo não existir, retorna lista vazia
-    if not os.path.exists(ARQUIVO_JSON):
-        return [], 200
+    avicultores = []
+    # DB
+    conn = None
+    try:
+        conn = get_conn()
 
-    # Abre e lê o arquivo
-    with open(ARQUIVO_JSON, "r") as f:
-        dados = json.load(f)
-    
-    return jsonify(dados), 200
+        # 2 - Recuperar o cursor
+        cursor = conn.cursor()
+
+        # 3 - Preparar a consultar: query | statement
+        cursor.execute("select * from tb_avicultores")
+
+        # 4.1 - Iterar nos resultados: resultset (fetchall, fecthone)
+        rows = cursor.fetchall()
+
+        for row in rows:
+            id = row[0]
+            nome = row[1]
+            nascimento = row[2]
+            cpf = row[3]
+            caf = row[4]
+            avicultor = Avicultor(id, nome, nascimento, cpf, caf)
+            avicultores.append(avicultor.toDict())
+
+    except sqlite3.Error as e:
+        print(e)
+    finally:
+        # 5 - Fechar a conexão
+        if conn:
+            conn.close()
+
+    return avicultores, 200
+
 
 @app.post("/avicultores")
 def postAvicultores():
-    # Pega os dados que vieram do Thunder Client
-    corpo = request.get_json()
-    
-    # Cria o objeto da classe Avicultor
-    novo = Avicultor(
-        nome=corpo.get("nome"),
-        nascimento=corpo.get("nascimento"),
-        cpf=corpo.get("cpf"),
-        caf=corpo.get("caf")
-    )
 
-    # 1. Carrega o que já existe
-    lista = []
-    if os.path.exists(ARQUIVO_JSON):
-        with open(ARQUIVO_JSON, "r") as f:
-            lista = json.load(f)
+    avicultorJson = request.get_json()
 
-    # 2. Adiciona o novo (usando o toDict da sua classe)
-    lista.append(novo.toDict())
+    # DB
+    conn = None
+    try:
+        # 1 - Abrir a conexão
+        conn = get_conn()
 
-    # 3. Salva de volta no arquivo
-    with open(ARQUIVO_JSON, "w") as f:
-        json.dump(lista, f, indent=4)
+        # 2 - Recuperar o cursor
+        cursor = conn.cursor()
 
-    return {"mensagem": "Cadastro realizado!"}, 201
+        # 3 - Preparar a consultar: query | statement
+        cursor.execute(
+            "INSERT INTO tb_avicultores(nome, nascimento, cpf, caf) VALUES(?, ?, ?, ?)", (avicultorJson["nome"], avicultorJson["nascimento"], avicultorJson["cpf"], avicultorJson["caf"]))
 
-@app.put("/avicultores/<cpf>")
-def putAvicultores(cpf):
-    corpo = request.get_json()
-    
-    if not os.path.exists(ARQUIVO_JSON):
-        return {"erro": "Arquivo não encontrado"}, 404
+        # 4.2 - Confirmar operação.
+        conn.commit()
 
-    with open(ARQUIVO_JSON, "r") as f:
-        lista = json.load(f)
+    except sqlite3.Error as e:
+        print(e)
+    finally:
+        # 5 - Fechar a conexão
+        if conn:
+            conn.close()
 
-    # Procura o avicultor pelo CPF para atualizar
-    for item in lista:
-        if item["cpf"] == cpf:
-            item["nome"] = corpo.get("nome")
-            item["nascimento"] = corpo.get("nascimento")
-            item["caf"] = corpo.get("caf")
-            break
+    return avicultorJson, 200
 
-    with open(ARQUIVO_JSON, "w") as f:
-        json.dump(lista, f, indent=4)
 
-    return {"mensagem": "Dados atualizados com sucesso"}, 200
+@app.put("/avicultores")
+def putAvicultores():
+    pass
 
-@app.delete("/avicultores/<cpf>")
-def deleteAvicultores(cpf):
-    if not os.path.exists(ARQUIVO_JSON):
-        return {"erro": "Arquivo vazio"}, 404
 
-    with open(ARQUIVO_JSON, "r") as f:
-        lista = json.load(f)
+@app.delete("/avicultores")
+def deleteAvicultores():
+    pass
 
-    # List comprehension para filtrar (o que você aprendeu ontem!)
-    # Cria uma lista nova SEM o avicultor que tem o CPF enviado
-    nova_lista = [a for a in lista if a["cpf"] != cpf]
-
-    with open(ARQUIVO_JSON, "w") as f:
-        json.dump(nova_lista, f, indent=4)
-
-    return {"mensagem": "Avicultor removido"}, 200
-
-if __name__ == "__main__":
-    app.run(debug=True)
+# /avicultores - nome, cpf, caf, nascimento
+# /avicolas
+# /aviarios ou /galpoes
