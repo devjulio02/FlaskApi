@@ -1,5 +1,6 @@
 import sqlite3
 from flask import g
+from helpers.logger import logger
 
 from helpers.application import app
 
@@ -15,7 +16,7 @@ def get_conn():
 
 @app.teardown_appcontext
 def close_connection(exception):
-    print("------------ Tou finalizando a requisição!!!")
+    logger.info("Finalizando a requisição e fechando a conexão!")
     conn = getattr(g, '_database', None)
     if conn is not None:
         conn.close()

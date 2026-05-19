@@ -1,9 +1,10 @@
 import sqlite3
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, current_app
 from marshmallow import ValidationError
 
 from helpers.application import app
 from helpers.database import get_conn
+from helpers.logger import logger
 
 from models.Avicultor import Avicultor, AvicultorSchema
 from models.Avicula import Avicula, AviculaSchema
@@ -36,20 +37,22 @@ def healthCheck():
 
 def buscar_por_id(nome_tabela: str, classe_modelo, id: int):
     try:
+        logger.info("Abrindo a conexão com o banco")
         conn = get_conn()
         cursor = conn.cursor()
         
-        # Monta a query dinamicamente de forma segura para o nome da tabela
+        logger.info("Preparando statement.")
         stmt = f"select * from {nome_tabela} where id=?"
         cursor.execute(stmt, (id, ))
+        
         row = cursor.fetchone()
+        logger.info("Lendo informações do resultado da consulta ao banco")
         
         if row is not None:
-            # O '*' desempacota a tupla do banco direto nos parâmetros do __init__ da classe
             return classe_modelo(*row)
             
     except sqlite3.Error as e:
-        print(f"Erro ao buscar na tabela {nome_tabela}: {e}")
+        logger.error(f"Erro ao buscar na tabela {nome_tabela}: {e}")
     return None
 
 
@@ -57,6 +60,7 @@ def buscar_por_id(nome_tabela: str, classe_modelo, id: int):
 
 @app.get("/avicultores")
 def getAvicultores():
+    logger.info("Listando todos os avicultores")
     avicultores = []
     conn = None
 
@@ -81,10 +85,9 @@ def getAvicultores():
 
 @app.get("/avicultores/<int:id>")
 def getByIdAvicultores(id: int):
-    # Usa a função auxiliar para buscar no banco
+    logger.info(f"Listando avicultores pelo id: {id}")
     avicultor = buscar_por_id("tb_avicultor", Avicultor, id)
     
-    # Se não encontrar, lança a mensagem amigável com 404
     if avicultor is None:
         return {"mensagem": "O avicultor não foi encontrado"}, 404
 
@@ -104,7 +107,6 @@ def postAvicultores():
     conn = get_conn()
     cursor = conn.cursor()
     
-    # IMPORTANTE: Forçando str() no nascimento como seu professor fez
     cursor.execute(
         "INSERT INTO tb_avicultor(nome, nascimento, cpf, caf) VALUES(?, ?, ?, ?)", 
         (dados_validados["nome"], str(dados_validados["nascimento"]), dados_validados["cpf"], dados_validados["caf"]))
@@ -114,6 +116,7 @@ def postAvicultores():
     if conn:
         conn.close()
 
+    logger.info("Avicultor criado com sucesso.")
     return jsonify({"mensagem": "Avicultor criado com sucesso!"}), 201
 
 
@@ -130,7 +133,6 @@ def putAvicultores(id):
     conn = get_conn()
     cursor = conn.cursor()
 
-    # Executa o UPDATE usando o ID que veio na URL da rota
     cursor.execute(
         """
         UPDATE tb_avicultor 
@@ -141,7 +143,6 @@ def putAvicultores(id):
     )
     conn.commit()
 
-    # Verifica se o ID realmente existia e foi alterado
     linhas_alteradas = cursor.rowcount
 
     if conn:
@@ -150,19 +151,18 @@ def putAvicultores(id):
     if linhas_alteradas == 0:
         return jsonify({"erro": "Avicultor não encontrado."}), 404
 
+    logger.info(f"Avicultor id {id} atualizado com sucesso.")
     return jsonify({"mensagem": "Avicultor atualizado com sucesso!"}), 200
 
 
 @app.delete("/avicultores/<int:id>")
 def deleteAvicultores(id: int):
-    # 1. Verifica se o avicultor existe antes de tentar deletar
+    logger.info(f"Tentativa de deleção do avicultor id: {id}")
     avicultor = buscar_por_id("tb_avicultor", Avicultor, id)
     
-    # Se não existir, lança a mensagem amigável solicitada pelo professor
     if avicultor is None:
         return {"mensagem": "Não foi possível remover: O avicultor informado não existe no sistema."}, 404
     
-    # 2. Se existia, prossegue com a remoção de forma segura
     try:
         conn = get_conn()
         cursor = conn.cursor()
@@ -170,14 +170,16 @@ def deleteAvicultores(id: int):
         cursor.execute(stmt, (id, ))
         conn.commit()
     except sqlite3.Error as e:
-        print(e)
+        logger.error(f"Erro ao deletar avicultor: {e}")
         return {"mensagem": "Erro interno ao tentar remover o avicultor."}, 500
 
+    logger.info(f"Avicultor id {id} removido com sucesso.")
     return {"mensagem": "Avicultor removido com sucesso!"}, 202
 
 # --- ENDPOINTS AVICULAS ---
 @app.get("/aviculas")
 def getAviculas():
+    logger.info("Listando todas as áviculas")
     aviculas = []
     conn = get_conn()
     cursor = conn.cursor()
@@ -194,10 +196,9 @@ def getAviculas():
 
 @app.get("/aviculas/<int:id>")
 def getByIdAviculas(id: int):
-    # Usa a função auxiliar para buscar no banco
+    logger.info(f"Listando ávicula pelo id: {id}")
     aviculas = buscar_por_id("tb_avicula", Avicula, id)
     
-    # Se não encontrar, lança a mensagem amigável com 404
     if aviculas is None:
         return {"mensagem": "A avicula não foi encontrada"}, 404
 
@@ -223,6 +224,8 @@ def postAviculas():
     
     if conn:
         conn.close()
+        
+    logger.info("Ávicula criada com sucesso.")
     return jsonify({"mensagem": "Ávicula criada com sucesso!"}), 201
 
 
@@ -249,19 +252,19 @@ def putAviculas(id):
 
     if linhas_alteradas == 0:
         return jsonify({"erro": "Ávicula não encontrada."}), 404
+        
+    logger.info(f"Ávicula id {id} atualizada com sucesso.")
     return jsonify({"mensagem": "Ávicula atualizada com sucesso!"}), 200
 
 
 @app.delete("/aviculas/<int:id>")
 def deleteAvicula(id: int):
-    # 1. Verifica se o avicultor existe antes de tentar deletar
+    logger.info(f"Tentativa de deleção da ávicula id: {id}")
     aviculas = buscar_por_id("tb_avicula", Avicula, id)
     
-    # Se não existir, lança a mensagem amigável solicitada pelo professor
     if aviculas is None:
         return {"mensagem": "Não foi possível remover: A avicula informada não existe no sistema."}, 404
     
-    # 2. Se existia, prossegue com a remoção de forma segura
     try:
         conn = get_conn()
         cursor = conn.cursor()
@@ -269,14 +272,16 @@ def deleteAvicula(id: int):
         cursor.execute(stmt, (id, ))
         conn.commit()
     except sqlite3.Error as e:
-        print(e)
-        return {"mensagem": "Erro interno ao tentar remover o avicultor."}, 500
+        logger.error(f"Erro ao deletar ávicula: {e}")
+        return {"mensagem": "Erro interno ao tentar remover a avicula."}, 500
 
+    logger.info(f"Ávicula id {id} removida com sucesso.")
     return {"mensagem": "Avicula removida com sucesso!"}, 202
 
 # --- ENDPOINTS PARA GALPOES---
 @app.get("/galpoes")
 def getGalpoes():
+    logger.info("Listando todos os galpões")
     galpoes = []
     conn = get_conn()
     cursor = conn.cursor()
@@ -293,10 +298,9 @@ def getGalpoes():
 
 @app.get("/galpoes/<int:id>")
 def getByIdGalpoes(id: int):
-    # Usa a função auxiliar para buscar no banco
+    logger.info(f"Listando galpão pelo id: {id}")
     galpoes = buscar_por_id("tb_galpao", Galpao, id)
     
-    # Se não encontrar, lança a mensagem amigável com 404
     if galpoes is None:
         return {"mensagem": "O galpão não foi encontrado"}, 404
 
@@ -321,19 +325,19 @@ def postGalpoes():
     
     if conn:
         conn.close()
+        
+    logger.info("Galpão criado com sucesso.")
     return jsonify({"mensagem": "Galpão criado com sucesso!"}), 201
 
 
 @app.delete("/galpoes/<int:id>")
 def deleteGalpoes(id: int):
-    # 1. Verifica se o avicultor existe antes de tentar deletar
-    galpoes = buscar_por_id("tb_Galpao", Galpao, id)
+    logger.info(f"Tentativa de deleção do galpão id: {id}")
+    galpoes = buscar_por_id("tb_galpao", Galpao, id)
     
-    # Se não existir, lança a mensagem amigável solicitada pelo professor
     if galpoes is None:
         return {"mensagem": "Não foi possível remover: O galpão informado não existe no sistema."}, 404
     
-    # 2. Se existia, prossegue com a remoção de forma segura
     try:
         conn = get_conn()
         cursor = conn.cursor()
@@ -341,14 +345,16 @@ def deleteGalpoes(id: int):
         cursor.execute(stmt, (id, ))
         conn.commit()
     except sqlite3.Error as e:
-        print(e)
+        logger.error(f"Erro ao deletar galpão: {e}")
         return {"mensagem": "Erro interno ao tentar remover o galpão."}, 500
 
+    logger.info(f"Galpão id {id} removido com sucesso.")
     return {"mensagem": "Galpão removido com sucesso!"}, 202
 
 # --- ENDPOINTS PARA AVIARIOS---
 @app.get("/aviarios")
 def getAviarios():
+    logger.info("Listando todos os aviários")
     aviarios = []
     conn = get_conn()
     cursor = conn.cursor()
@@ -365,10 +371,9 @@ def getAviarios():
 
 @app.get("/aviarios/<int:id>")
 def getByIdAviarios(id: int):
-    # Usa a função auxiliar para buscar no banco
+    logger.info(f"Listando aviário pelo id: {id}")
     aviarios = buscar_por_id("tb_aviario", Aviario, id)
     
-    # Se não encontrar, lança a mensagem amigável com 404
     if aviarios is None:
         return {"mensagem": "O Aviário não foi encontrado"}, 404
 
@@ -393,6 +398,8 @@ def postAviarios():
     
     if conn:
         conn.close()
+        
+    logger.info("Aviário criado com sucesso.")
     return jsonify({"mensagem": "Aviário criado com sucesso!"}), 201
 
 
@@ -419,19 +426,19 @@ def putAviarios(id):
 
     if linhas_alteradas == 0:
         return jsonify({"erro": "Aviário não encontrado."}), 404
+        
+    logger.info(f"Aviário id {id} atualizado com sucesso.")
     return jsonify({"mensagem": "Aviário atualizado com sucesso!"}), 200
 
 
 @app.delete("/aviarios/<int:id>")
 def deleteAviarios(id: int):
-    # 1. Verifica se o avicultor existe antes de tentar deletar
+    logger.info(f"Tentativa de deleção do aviário id: {id}")
     aviarios = buscar_por_id("tb_aviario", Aviario, id)
     
-    # Se não existir, lança a mensagem amigável solicitada pelo professor
     if aviarios is None:
         return {"mensagem": "Não foi possível remover: O aviário informado não existe no sistema."}, 404
     
-    # 2. Se existia, prossegue com a remoção de forma segura
     try:
         conn = get_conn()
         cursor = conn.cursor()
@@ -439,11 +446,8 @@ def deleteAviarios(id: int):
         cursor.execute(stmt, (id, ))
         conn.commit()
     except sqlite3.Error as e:
-        print(e)
+        logger.error(f"Erro ao deletar aviário: {e}")
         return {"mensagem": "Erro interno ao tentar remover o aviario."}, 500
 
+    logger.info(f"Aviário id {id} removido com sucesso.")
     return {"mensagem": "Aviário removido com sucesso!"}, 202
-
-# /avicultores - nome, cpf, caf, nascimento
-# /avicolas
-# /aviarios ou /galpoes
