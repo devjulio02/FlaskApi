@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-import sqlite3
+import psycopg2 # <-- Alterado aqui
 from marshmallow import ValidationError
 
 from models.Avicultor import AvicultorSchema
@@ -17,7 +17,7 @@ def getByIdAvicultores(id: int):
         if avicultor is None:
             return {"mensagem": "O avicultor não foi encontrado"}, 404
         return avicultor.toDict(), 200
-    except sqlite3.Error as e:
+    except psycopg2.Error as e: # <-- Alterado aqui
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -27,7 +27,7 @@ def getAvicultores():
     try:
         avicultores = avicultorService.getAllAvicultores()
         return jsonify(avicultores), 200
-    except sqlite3.Error as e:
+    except psycopg2.Error as e: # <-- Alterado aqui
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -43,11 +43,11 @@ def postAvicultores():
 
     except ValidationError as err:
         return jsonify(err.messages), 400
-    except sqlite3.Error as e:
+    except psycopg2.Error as e: # <-- Alterado aqui
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
-@avicultor_bp.put("/<int:id>") # Ajustado para receber o ID na URL
+@avicultor_bp.put("/<int:id>") 
 def putAvicultores(id: int):
     try:
         avicultorJson = request.get_json()
@@ -61,7 +61,7 @@ def putAvicultores(id: int):
 
     except ValidationError as err:
         return jsonify(err.messages), 400
-    except sqlite3.Error as e:
+    except psycopg2.Error as e: # <-- Alterado aqui
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -73,6 +73,6 @@ def deleteAvicultores(id: int):
         if resultado is None:
             return {"mensagem": "Não foi possível remover: O avicultor informado não existe no sistema."}, 404
         return jsonify(resultado), 202
-    except sqlite3.Error as e:
+    except psycopg2.Error as e: # <-- Alterado aqui
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500

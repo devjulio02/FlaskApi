@@ -6,7 +6,7 @@ class AviculaRepository():
         conn = get_conn()
         cursor = conn.cursor()
         logger.info("Repositório: Preparando statement para buscar ávicula por ID.")
-        stmt = "select * from tb_avicula where id=?"
+        stmt = "select * from tb_avicula where id=%s"
         cursor.execute(stmt, (id, ))
         return cursor.fetchone()
 
@@ -22,7 +22,7 @@ class AviculaRepository():
         cursor = conn.cursor()
         logger.info("Repositório: Inserindo nova ávicula.")
         cursor.execute(
-            "INSERT INTO tb_avicula(endereco, territorio) VALUES(?, ?)",
+            "INSERT INTO tb_avicula(endereco, territorio) VALUES(%s, %s)",
             (endereco, territorio)
         )
         conn.commit()
@@ -32,7 +32,7 @@ class AviculaRepository():
         cursor = conn.cursor()
         logger.info(f"Repositório: Atualizando ávicula {id}.")
         cursor.execute(
-            "UPDATE tb_avicula SET endereco = ?, territorio = ? WHERE id = ?",
+            "UPDATE tb_avicula SET endereco = %s, territorio = %s WHERE id = %s",
             (endereco, territorio, id)
         )
         conn.commit()
@@ -42,5 +42,5 @@ class AviculaRepository():
         conn = get_conn()
         cursor = conn.cursor()
         logger.info(f"Repositório: Deletando ávicula {id}.")
-        cursor.execute("delete from tb_avicula where id=?", (id, ))
+        cursor.execute("delete from tb_avicula where id=%s", (id, ))
         conn.commit()

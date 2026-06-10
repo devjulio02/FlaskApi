@@ -6,7 +6,7 @@ class AvicultorRepository():
         conn = get_conn()
         cursor = conn.cursor()
         logger.info("Repositório: Preparando statement para buscar por ID.")
-        stmt = "select * from tb_avicultor where id=?"
+        stmt = "select * from tb_avicultor where id=%s" # <-- Alterado aqui
         cursor.execute(stmt, (id, ))
         return cursor.fetchone()
 
@@ -22,17 +22,18 @@ class AvicultorRepository():
         cursor = conn.cursor()
         logger.info("Repositório: Inserindo novo avicultor.")
         cursor.execute(
-            "INSERT INTO tb_avicultor(nome, nascimento, cpf, caf) VALUES(?, ?, ?, ?)",
+            "INSERT INTO tb_avicultor(nome, nascimento, cpf, caf) VALUES(%s, %s, %s, %s) RETURNING id", # <-- Alterado aqui
             (nome, nascimento, cpf, caf)
         )
         conn.commit()
+        return cursor.fetchone()[0] # <-- Captura e retorna o ID recém-criado
 
     def atualizar(self, id, nome, nascimento, cpf, caf):
         conn = get_conn()
         cursor = conn.cursor()
         logger.info(f"Repositório: Atualizando avicultor {id}.")
         cursor.execute(
-            "UPDATE tb_avicultor SET nome = ?, nascimento = ?, cpf = ?, caf = ? WHERE id = ?",
+            "UPDATE tb_avicultor SET nome = %s, nascimento = %s, cpf = %s, caf = %s WHERE id = %s", # <-- Alterado aqui
             (nome, nascimento, cpf, caf, id)
         )
         conn.commit()
@@ -42,5 +43,6 @@ class AvicultorRepository():
         conn = get_conn()
         cursor = conn.cursor()
         logger.info(f"Repositório: Deletando avicultor {id}.")
-        cursor.execute("delete from tb_avicultor where id=?", (id, ))
+        cursor.execute("delete from tb_avicultor where id=%s", (id, )) # <-- Alterado aqui
         conn.commit()
+        return cursor.rowcount

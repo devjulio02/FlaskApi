@@ -6,7 +6,7 @@ class AviarioRepository():
         conn = get_conn()
         cursor = conn.cursor()
         logger.info("Repositório: Preparando statement para buscar aviário por ID.")
-        stmt = "select * from tb_aviario where id=?"
+        stmt = "select * from tb_aviario where id=%s"
         cursor.execute(stmt, (id, ))
         return cursor.fetchone()
 
@@ -22,7 +22,7 @@ class AviarioRepository():
         cursor = conn.cursor()
         logger.info("Repositório: Inserindo novo aviário.")
         cursor.execute(
-            "INSERT INTO tb_aviario(nome, capacidade) VALUES(?, ?)",
+            "INSERT INTO tb_aviario(nome, capacidade) VALUES(%s, %s)",
             (nome, capacidade)
         )
         conn.commit()
@@ -32,7 +32,7 @@ class AviarioRepository():
         cursor = conn.cursor()
         logger.info(f"Repositório: Atualizando aviário {id}.")
         cursor.execute(
-            "UPDATE tb_aviario SET nome = ?, capacidade = ? WHERE id = ?",
+            "UPDATE tb_aviario SET nome = %s, capacidade = %s WHERE id = %s",
             (nome, capacidade, id)
         )
         conn.commit()
@@ -42,5 +42,5 @@ class AviarioRepository():
         conn = get_conn()
         cursor = conn.cursor()
         logger.info(f"Repositório: Deletando aviário {id}.")
-        cursor.execute("delete from tb_aviario where id=?", (id, ))
+        cursor.execute("delete from tb_aviario where id=%s", (id, ))
         conn.commit()

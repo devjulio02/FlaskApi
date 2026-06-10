@@ -6,7 +6,7 @@ class GalpaoRepository():
         conn = get_conn()
         cursor = conn.cursor()
         logger.info("Repositório: Preparando statement para buscar galpão por ID.")
-        stmt = "select * from tb_galpao where id=?"
+        stmt = "select * from tb_galpao where id=%s"
         cursor.execute(stmt, (id, ))
         return cursor.fetchone()
 
@@ -22,7 +22,7 @@ class GalpaoRepository():
         cursor = conn.cursor()
         logger.info("Repositório: Inserindo novo galpão.")
         cursor.execute(
-            "INSERT INTO tb_galpao(nome, capacidade, tipo) VALUES(?, ?, ?)",
+            "INSERT INTO tb_galpao(nome, capacidade, tipo) VALUES(%s, %s, %s)",
             (nome, capacidade, tipo)
         )
         conn.commit()
@@ -32,7 +32,7 @@ class GalpaoRepository():
         cursor = conn.cursor()
         logger.info(f"Repositório: Atualizando galpão {id}.")
         cursor.execute(
-            "UPDATE tb_galpao SET nome = ?, capacidade = ?, tipo = ? WHERE id = ?",
+            "UPDATE tb_galpao SET nome = %s, capacidade = %s, tipo = %s WHERE id = %s",
             (nome, capacidade, tipo, id)
         )
         conn.commit()
@@ -42,5 +42,5 @@ class GalpaoRepository():
         conn = get_conn()
         cursor = conn.cursor()
         logger.info(f"Repositório: Deletando galpão {id}.")
-        cursor.execute("delete from tb_galpao where id=?", (id, ))
+        cursor.execute("delete from tb_galpao where id=%s", (id, ))
         conn.commit()

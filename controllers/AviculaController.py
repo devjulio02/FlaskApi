@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-import sqlite3
+import psycopg2
 from marshmallow import ValidationError
 
 from models.Avicula import AviculaSchema
@@ -17,7 +17,7 @@ def getByIdAviculas(id: int):
         if avicula is None:
             return {"mensagem": "A ávicula não foi encontrada"}, 404
         return avicula.toDict(), 200
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -27,7 +27,7 @@ def getAviculas():
     try:
         aviculas = aviculasService.getAllAviculas()
         return jsonify(aviculas), 200
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -41,7 +41,7 @@ def postAviculas():
         return jsonify(mensagem), 201
     except ValidationError as err:
         return jsonify(err.messages), 400
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -57,7 +57,7 @@ def putAviculas(id: int):
         return jsonify(resultado), 200
     except ValidationError as err:
         return jsonify(err.messages), 400
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -69,6 +69,6 @@ def deleteAviculas(id: int):
         if resultado is None:
             return {"mensagem": "Não foi possível remover: A ávicula informada não existe no sistema."}, 404
         return jsonify(resultado), 202
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500

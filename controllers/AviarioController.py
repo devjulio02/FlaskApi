@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-import sqlite3
+import psycopg2 
 from marshmallow import ValidationError
 
 from models.Aviario import AviarioSchema
@@ -17,7 +17,7 @@ def getByIdAviarios(id: int):
         if aviario is None:
             return {"mensagem": "O aviário não foi encontrado"}, 404
         return aviario.toDict(), 200
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -27,7 +27,7 @@ def getAviarios():
     try:
         aviarios = aviariosService.getAllAviarios()
         return jsonify(aviarios), 200
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -41,7 +41,7 @@ def postAviarios():
         return jsonify(mensagem), 201
     except ValidationError as err:
         return jsonify(err.messages), 400
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -57,7 +57,7 @@ def putAviarios(id: int):
         return jsonify(resultado), 200
     except ValidationError as err:
         return jsonify(err.messages), 400
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
 
@@ -69,6 +69,6 @@ def deleteAviarios(id: int):
         if resultado is None:
             return {"mensagem": "Não foi possível remover: O aviário informado não existe no sistema."}, 404
         return jsonify(resultado), 202
-    except sqlite3.Error as e:
+    except psycopg2.Error as e:
         logger.error(e)
         return {"erro": "Erro interno no banco de dados"}, 500
